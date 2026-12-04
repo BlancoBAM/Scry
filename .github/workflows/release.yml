@@ -1,0 +1,102 @@
+name: Release Build (.deb & AppImage)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-x86_64:
+    name: Build .deb and AppImage (x86_64)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libgtk-4-dev \
+            libadwaita-1-dev \
+            desktop-file-utils \
+            file \
+            curl
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Build .deb package
+        run: |
+          if ! command -v cargo-deb >/dev/null 2>&1; then
+            cargo install cargo-deb --locked
+          fi
+          cargo deb --no-build --output target/debian/
+          ls -lh target/debian/*.deb
+
+      - name: Build AppImage
+        run: |
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/scalable/apps
+          cp target/release/scry AppDir/usr/bin/scry
+          chmod +x AppDir/usr/bin/scry
+          cp data/org.lilith.Scry.desktop AppDir/org.lilith.Scry.desktop
+          cp data/org.lilith.Scry.desktop AppDir/usr/share/applications/org.lilith.Scry.desktop
+          cp data/icons/org.lilith.Scry.svg AppDir/org.lilith.Scry.svg
+          cp data/icons/org.lilith.Scry.svg AppDir/usr/share/icons/hicolor/scalable/apps/org.lilith.Scry.svg
+          ln -sf org.lilith.Scry.svg AppDir/.DirIcon
+
+          cat << 'EOF' > AppDir/AppRun
+          #!/bin/bash
+          SELF=$(readlink -f "$0")
+          HERE=${SELF%/*}
+          export PATH="${HERE}/usr/bin:${PATH}"
+          exec "${HERE}/usr/bin/scry" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          curl -sL -o appimagetool.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool.AppImage
+          ARCH=x86_64 ./appimagetool.AppImage --appimage-extract-and-run AppDir "Scry-${GITHUB_REF_NAME:-dev}-x86_64.AppImage"
+          ls -lh Scry-*.AppImage
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: scry-linux-x86_64
+          path: |
+            target/debian/*.deb
+            Scry-*.AppImage
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          files: |
+            target/debian/*.deb
+            Scry-*.AppImage

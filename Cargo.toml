@@ -1,16 +1,44 @@
 [package]
 name = "scry"
-version = "0.1.0"
+version = "0.2.0-pre.1"
 edition = "2021"
-description = "Scry — Fast, secure, persistent web terminal GUI for LAN and Tailscale Funnel access"
+license = "MIT"
+description = "Scry — Unified, secure, persistent web terminal sharing for Linux"
+repository = "https://github.com/BlancoBAM/Scry"
+readme = "README.md"
+keywords = ["terminal", "web-terminal", "gtk4", "libadwaita", "tailscale"]
+categories = ["command-line-utilities", "gui", "network-programming"]
 
 [dependencies]
 relm4 = { version = "0.9", features = ["libadwaita"] }
 libadwaita = { version = "0.7", features = ["v1_5"] }
 gtk4 = { version = "0.9", features = ["v4_14"] }
-rusqlite = { version = "0.32", features = ["bundled"] }
-sha2 = "0.10"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 qrcode = "0.14"
 image = { version = "0.25", default-features = false, features = ["png"] }
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.8", features = ["ws"] }
+axum-server = { version = "0.8", features = ["tls-rustls"] }
+rustls = { version = "0.23", features = ["ring"] }
+rcgen = "0.14"
+portable-pty = "0.9"
+argon2 = "0.5"
+rand = "0.8"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[package.metadata.deb]
+maintainer = "BlancoBAM <https://github.com/BlancoBAM/Scry>"
+copyright = "2026, BlancoBAM"
+license-file = ["README.md", "0"]
+depends = "libgtk-4-1, libadwaita-1-0"
+section = "utils"
+priority = "optional"
+assets = [
+    ["target/release/scry", "usr/bin/scry", "755"],
+    ["data/org.lilith.Scry.desktop", "usr/share/applications/org.lilith.Scry.desktop", "644"],
+    ["data/icons/org.lilith.Scry.svg", "usr/share/icons/hicolor/scalable/apps/org.lilith.Scry.svg", "644"],
+]

@@ -35,21 +35,17 @@ impl TailscaleManager {
     }
 
     pub fn is_installed() -> bool {
-        Command::new("which")
-            .arg("tailscale")
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
+        PathBuf::from("/usr/bin/tailscale").exists()
+            || Command::new("which")
+                .arg("tailscale")
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false)
     }
 
-    pub fn get_info() -> TailscaleInfo {
+    pub fn get_info(port: u16) -> TailscaleInfo {
         if !Self::is_installed() {
-            return TailscaleInfo {
-                is_installed: false,
-                is_logged_in: false,
-                fqdn: None,
-                funnel_active: false,
-            };
+            return TailscaleInfo::default();
         }
 
         let tailscale = Self::tailscale_binary();
@@ -61,8 +57,7 @@ impl TailscaleManager {
         };
 
         if let Ok(output) = Command::new(&tailscale)
-            .arg("status")
-            .arg("--json")
+            .args(["status", "--json"])
             .output()
         {
             if output.status.success() {
@@ -74,7 +69,9 @@ impl TailscaleManager {
                                 if dns.ends_with('.') {
                                     dns.pop();
                                 }
-                                info.fqdn = Some(dns);
+                                if !dns.is_empty() {
+                                    info.fqdn = Some(dns);
+                                }
                             }
                         }
                     }
@@ -82,46 +79,68 @@ impl TailscaleManager {
             }
         }
 
-        info.funnel_active = Self::is_funnel_active();
+        if info.is_logged_in {
+            info.funnel_active = Self::is_funnel_active(port);
+        }
         info
     }
 
-    pub fn is_funnel_active() -> bool {
+    pub fn is_funnel_active(port: u16) -> bool {
         let tailscale = Self::tailscale_binary();
-        if let Ok(output) = Command::new(tailscale).arg("funnel").arg("status").output() {
+        if let Ok(output) = Command::new(tailscale).args(["funnel", "status"]).output() {
             let stdout = String::from_utf8_lossy(&output.stdout);
-            return stdout.contains("Funnel on") && stdout.contains("8082");
+            let port_str = port.to_string();
+            return stdout.contains("Funnel on") && stdout.contains(&port_str);
         }
         false
     }
 
-    pub fn set_funnel(enable: bool, port: u16) -> Result<(), std::io::Error> {
+    pub fn set_funnel(enable: bool, port: u16) -> Result<(), String> {
         let tailscale = Self::tailscale_binary();
-        if enable {
-            Command::new(tailscale)
-                .arg("funnel")
-                .arg("--bg")
-                .arg(port.to_string())
-                .output()?;
+        let output = if enable {
+            Command::new(&tailscale)
+                .args(["funnel", "--bg", &port.to_string()])
+                .output()
+                .map_err(|e| format!("Failed to execute tailscale: {}", e))?
         } else {
-            Command::new(tailscale)
-                .arg("funnel")
-                .arg("--https=443")
-                .arg("off")
-                .output()?;
+            Command::new(&tailscale)
+                .args(["funnel", "--https=443", "off"])
+                .output()
+                .map_err(|e| format!("Failed to execute tailscale: {}", e))?
+        };
+
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+            return Err(if stderr.is_empty() {
+                format!("Tailscale funnel exited with status {}", output.status)
+            } else {
+                stderr
+            });
         }
         Ok(())
     }
 
-    pub fn launch_login_in_browser() -> Result<(), std::io::Error> {
+    pub fn launch_login_in_browser() -> Result<(), String> {
         let tailscale = Self::tailscale_binary();
-        let user = std::env::var("USER").unwrap_or_else(|_| "s8n".to_string());
-        // Run tailscale up with current user as operator in background
-        let _ = Command::new("sudo")
-            .arg(tailscale)
-            .arg("up")
-            .arg(format!("--operator={}", user))
-            .spawn();
+        let user = std::env::var("USER").unwrap_or_else(|_| "root".to_string());
+        // Prefer pkexec for graphical privilege elevation; fall back to direct tailscale up if operator already set
+        if Command::new("which")
+            .arg("pkexec")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
+            Command::new("pkexec")
+                .arg(&tailscale)
+                .args(["up", &format!("--operator={}", user)])
+                .spawn()
+                .map_err(|e| format!("Failed to launch pkexec tailscale up: {}", e))?;
+        } else {
+            Command::new(&tailscale)
+                .arg("up")
+                .spawn()
+                .map_err(|e| format!("Failed to launch tailscale up: {}", e))?;
+        }
         Ok(())
     }
 }
