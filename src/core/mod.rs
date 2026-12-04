@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 pub mod config;
+pub mod desktop;
 pub mod ipc;
 pub mod network;
 pub mod qr;
@@ -15,6 +16,7 @@ pub use config::{
     sanitize_session_name, AccessScope, AppConfig, AuthMode,
     PersistenceMode, SecurityMode, SessionKind,
 };
+pub use desktop::DesktopIntegration;
 pub use ipc::{DaemonClient, DaemonRequest, DaemonResponse, SessionStatus, SessionSummary};
 pub use network::{DependencyStatus, NetworkManager};
 pub use qr::QrGenerator;

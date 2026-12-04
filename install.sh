@@ -16,9 +16,11 @@ echo "==> Installing desktop launcher..."
 sudo install -Dm644 data/org.lilith.Scry.desktop /usr/share/applications/org.lilith.Scry.desktop
 sudo install -Dm644 data/org.lilith.Scry.desktop /usr/share/applications/org.lilith.WebTerminal.desktop
 
-echo "==> Installing icon..."
+echo "==> Installing icons..."
 sudo install -Dm644 data/icons/org.lilith.Scry.svg /usr/share/icons/hicolor/scalable/apps/org.lilith.Scry.svg
 sudo install -Dm644 data/icons/org.lilith.Scry.svg /usr/share/icons/hicolor/scalable/apps/org.lilith.WebTerminal.svg
+sudo install -Dm644 data/icons/org.lilith.Scry-256.png /usr/share/icons/hicolor/256x256/apps/org.lilith.Scry.png
+sudo install -Dm644 data/icons/org.lilith.Scry-512.png /usr/share/icons/hicolor/512x512/apps/org.lilith.Scry.png
 
 echo "==> Updating desktop and icon caches..."
 if command -v update-desktop-database >/dev/null 2>&1; then

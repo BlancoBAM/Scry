@@ -1,9 +1,9 @@
 # Scry
 
-> **WIP (Work-In-Progress):** Scry is currently in active pre-release development (`0.2.0-pre.1`). Features, configuration formats, and packaging are still being tested and refined.
+> **WIP (Work-In-Progress):** Scry is currently in active pre-release development (`0.2.0-pre.2`). Features, configuration formats, and packaging are still being tested and refined.
 
 <p align="center">
-  <img src="data/icons/org.lilith.Scry.svg" alt="Scry Logo" width="128" height="128">
+  <img src="data/branding/scry-hero.png" alt="Scry Hero Logo" width="320">
 </p>
 
 <p align="center">

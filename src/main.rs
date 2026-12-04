@@ -14,8 +14,9 @@ mod web;
 use crate::core::{
     generate_secure_password, generate_secure_pin, sanitize_session_name, AccessScope, AppConfig,
     AuthMode, CredentialsStore, DaemonClient, DaemonRequest, DaemonResponse, DependencyStatus,
-    NetworkManager, PersistenceMode, QrGenerator, SecurityMode, SessionKind, SessionManager,
-    SessionStatus, SessionSummary, SystemdManager, TailscaleInfo, TailscaleManager,
+    DesktopIntegration, NetworkManager, PersistenceMode, QrGenerator, SecurityMode, SessionKind,
+    SessionManager, SessionStatus, SessionSummary, SystemdManager, TailscaleInfo,
+    TailscaleManager,
 };
 
 struct AppModel {
@@ -667,6 +668,7 @@ impl SimpleComponent for AppModel {
     ) -> ComponentParts<Self> {
         let style_manager = adw::StyleManager::default();
         style_manager.set_color_scheme(adw::ColorScheme::ForceDark);
+        gtk4::Window::set_default_icon_name("org.lilith.Scry");
 
         let config = AppConfig::load();
         let is_running = SessionManager::is_sharing_active();
@@ -729,6 +731,27 @@ impl SimpleComponent for AppModel {
             refresh_btn.connect_clicked(move |_| s.input(AppMsg::RefreshStatus));
         }
         header.pack_end(&refresh_btn);
+
+        let about_btn = gtk4::Button::builder()
+            .icon_name("help-about-symbolic")
+            .tooltip_text("About Scry")
+            .css_classes(["flat"])
+            .valign(gtk4::Align::Center)
+            .build();
+        about_btn.connect_clicked(|btn| {
+            let about = adw::AboutDialog::builder()
+                .application_name("Scry")
+                .application_icon("org.lilith.Scry")
+                .version(env!("CARGO_PKG_VERSION"))
+                .developer_name("BlancoBAM")
+                .website("https://github.com/BlancoBAM/Scry")
+                .issue_url("https://github.com/BlancoBAM/Scry/issues")
+                .license_type(gtk4::License::MitX11)
+                .comments("Simple, secure, unified web terminal sharing for Linux.")
+                .build();
+            about.present(Some(btn));
+        });
+        header.pack_end(&about_btn);
 
         let switcher = adw::ViewSwitcher::new();
         switcher.set_stack(Some(&widgets.stack));
@@ -1551,6 +1574,7 @@ fn main() {
         return;
     }
 
+    DesktopIntegration::ensure_installed();
     let app = RelmApp::new("org.lilith.Scry");
     app.run::<AppModel>(());
 }

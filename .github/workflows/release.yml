@@ -60,14 +60,18 @@ jobs:
 
       - name: Build AppImage
         run: |
-          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/scalable/apps
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/scalable/apps AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/icons/hicolor/512x512/apps
           cp target/release/scry AppDir/usr/bin/scry
           chmod +x AppDir/usr/bin/scry
           cp data/org.lilith.Scry.desktop AppDir/org.lilith.Scry.desktop
           cp data/org.lilith.Scry.desktop AppDir/usr/share/applications/org.lilith.Scry.desktop
+          desktop-file-validate AppDir/org.lilith.Scry.desktop
           cp data/icons/org.lilith.Scry.svg AppDir/org.lilith.Scry.svg
+          cp data/icons/org.lilith.Scry-256.png AppDir/org.lilith.Scry.png
           cp data/icons/org.lilith.Scry.svg AppDir/usr/share/icons/hicolor/scalable/apps/org.lilith.Scry.svg
-          ln -sf org.lilith.Scry.svg AppDir/.DirIcon
+          cp data/icons/org.lilith.Scry-256.png AppDir/usr/share/icons/hicolor/256x256/apps/org.lilith.Scry.png
+          cp data/icons/org.lilith.Scry-512.png AppDir/usr/share/icons/hicolor/512x512/apps/org.lilith.Scry.png
+          ln -sf org.lilith.Scry.png AppDir/.DirIcon
 
           cat << 'EOF' > AppDir/AppRun
           #!/bin/bash

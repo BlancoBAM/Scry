@@ -1,6 +1,6 @@
 [package]
 name = "scry"
-version = "0.2.0-pre.1"
+version = "0.2.0-pre.2"
 edition = "2021"
 license = "MIT"
 description = "Scry — Unified, secure, persistent web terminal sharing for Linux"
@@ -41,4 +41,6 @@ assets = [
     ["target/release/scry", "usr/bin/scry", "755"],
     ["data/org.lilith.Scry.desktop", "usr/share/applications/org.lilith.Scry.desktop", "644"],
     ["data/icons/org.lilith.Scry.svg", "usr/share/icons/hicolor/scalable/apps/org.lilith.Scry.svg", "644"],
+    ["data/icons/org.lilith.Scry-256.png", "usr/share/icons/hicolor/256x256/apps/org.lilith.Scry.png", "644"],
+    ["data/icons/org.lilith.Scry-512.png", "usr/share/icons/hicolor/512x512/apps/org.lilith.Scry.png", "644"],
 ]
